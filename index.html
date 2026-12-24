@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a0b1f">
+<meta name="robots" content="noindex">
+<title>메리 크리스마스 🎄</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎄</text></svg>">
+<meta property="og:type" content="website">
+<meta property="og:title" content="메리 크리스마스 🎄">
+<meta property="og:description" content="하트를 눌러 보세요 💗">
+<meta property="og:url" content="https://woal777.github.io/xmas-card-2/">
+<meta property="og:image" content="https://woal777.github.io/xmas-card-2/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#1a0b1f,#4a2745)}
+body{color:#fff;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all}
+canvas{position:fixed;inset:0;display:block}
+#open{position:fixed;inset:0;width:100%;border:0;padding:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.text{position:fixed;left:0;right:0;top:max(6vh,env(safe-area-inset-top));padding:0 24px;text-align:center;pointer-events:none;text-shadow:0 2px 12px #000a;transition:opacity 1.2s}
+#intro{font-size:22px;font-weight:600;line-height:1.6}
+#msg{opacity:0;visibility:hidden}
+#msg h1{margin:0 0 12px;font-size:30px;color:#ffb3cf}
+#msg p{margin:0 0 8px;font-size:18px;line-height:1.6}
+.lit #intro{opacity:0}
+.lit #msg{opacity:1;visibility:visible;transition-delay:1.4s}
+.lit #open{display:none}
+@media(orientation:landscape){.text{right:45%;top:50%;transform:translateY(-50%)}}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div class="text" id="intro">너에게 전할 말이 있어<br>하트를 눌러 봐 💗</div>
+<div class="text" id="msg" aria-live="polite">
+  <h1>메리 크리스마스</h1>
+  <p>내 옆에 있어 줘서 고마워.<br>너랑 보내는 시간이 제일 좋아.</p>
+  <p>앞으로도 좋은 날 많이 만들자.<br>사랑해 💗</p>
+</div>
+<button id="open" aria-label="카드 열기"></button>
+
+<script>
+// 3D가 실행되지 않는 폰에서도 문구는 보이도록 모듈과 분리한다.
+document.getElementById('open').onclick = function () { document.body.classList.add('lit'); };
+if (/[#&]open/.test(location.hash)) document.body.classList.add('lit');
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1c0f26);
+scene.fog = new THREE.Fog(0x1c0f26, 12, 30);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xa8c4ff, 0x223355, 1.6));
+const moon = new THREE.DirectionalLight(0xdfe8ff, 1.6);
+moon.position.set(-4, 8, 6);
+moon.castShadow = true;
+moon.shadow.mapSize.set(1024, 1024);
+moon.shadow.normalBias = 0.03;
+Object.assign(moon.shadow.camera, { left: -4, right: 4, top: 6, bottom: -4, near: 1, far: 22 });
+scene.add(moon);
+const glow = new THREE.PointLight(0xff9fb0, 0, 14);
+glow.position.set(0, 2.5, 3.5);
+
+// 트리: 원뿔 네 단과 줄기
+const tree = new THREE.Group();
+tree.position.y = 0.35; // 선물이 들어갈 틈
+tree.scale.setScalar(0.93);
+scene.add(tree, glow);
+const green = new THREE.MeshStandardMaterial({ color: 0x1f6b3f, flatShading: true, roughness: 0.9 });
+const tiers = [[1.75, 1.9, 0.5], [1.4, 1.7, 1.5], [1.05, 1.5, 2.45], [0.7, 1.3, 3.35]]; // 반지름, 높이, 바닥 y
+for (const [r, h, y] of tiers) {
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 14), green);
+  cone.position.y = y + h / 2;
+  cone.rotation.y = y;
+  cone.castShadow = cone.receiveShadow = true;
+  tree.add(cone);
+}
+const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 1, 8),
+  new THREE.MeshStandardMaterial({ color: 0x5a3a22 }));
+trunk.position.y = 0.12;
+tree.add(trunk);
+
+const ground = new THREE.Mesh(new THREE.CircleGeometry(30, 48),
+  new THREE.MeshStandardMaterial({ color: 0x7a5878, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// 전구: 각 단의 표면에 배치하고, 아래에서 위로 켠다
+const palette = [0xffd9a0, 0xff7fae, 0xfff1e6, 0xffa8cf, 0xffc27a].map(c => new THREE.Color(c));
+const spots = [];
+for (const [r, h, y] of tiers) {
+  const n = Math.round(r * 26);
+  for (let i = 0; i < n; i++) {
+    const t = rand(0.03, 0.5), a = i * 2.399963;
+    spots.push({ x: Math.cos(a) * r * (1 - t), y: y + h * t, z: Math.sin(a) * r * (1 - t),
+      color: palette[i % palette.length], phase: rand(0, 6.28) });
+  }
+}
+const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055, 10, 8), new THREE.MeshBasicMaterial(), spots.length);
+spots.forEach((s, i) => bulbs.setMatrixAt(i, new THREE.Matrix4().makeTranslation(s.x, s.y, s.z)));
+tree.add(bulbs);
+
+// 트리 꼭대기 하트
+const shape = new THREE.Shape();
+shape.moveTo(0, -0.42);
+shape.bezierCurveTo(-0.2, -0.2, -0.46, -0.04, -0.46, 0.17);
+shape.bezierCurveTo(-0.46, 0.43, -0.1, 0.46, 0, 0.2);
+shape.bezierCurveTo(0.1, 0.46, 0.46, 0.43, 0.46, 0.17);
+shape.bezierCurveTo(0.46, -0.04, 0.2, -0.2, 0, -0.42);
+const starGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.08, bevelSize: 0.04, bevelThickness: 0.05, bevelSegments: 2 });
+starGeo.center();
+const star = new THREE.Mesh(starGeo,
+  new THREE.MeshStandardMaterial({ color: 0xff5c8f, emissive: 0xff5a90, emissiveIntensity: 0.5 }));
+star.position.y = 4.95;
+scene.add(star);
+
+// 트리 밑 선물 상자
+const solid = (geo, color, rough = 0.7) => {
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: rough }));
+  m.castShadow = m.receiveShadow = true;
+  return m;
+};
+function gift(x, z, w, h, turn, paper, ribbon) {
+  const box = new THREE.Group(), b = 0.13 * w;
+  box.position.set(x, 0, z);
+  box.rotation.y = turn;
+  const body = solid(new THREE.BoxGeometry(w, h, w), paper);
+  const r1 = solid(new THREE.BoxGeometry(b, h + 0.02, w + 0.02), ribbon, 0.4);
+  const r2 = solid(new THREE.BoxGeometry(w + 0.02, h + 0.02, b), ribbon, 0.4);
+  for (const m of [body, r1, r2]) m.position.y = h / 2;
+  box.add(body, r1, r2);
+  for (const side of [-1, 1]) {
+    const loop = solid(new THREE.TorusGeometry(w * 0.13, w * 0.045, 8, 16), ribbon, 0.4);
+    loop.position.set(side * w * 0.13, h + w * 0.1, 0);
+    loop.rotation.z = side * 0.5;
+    loop.scale.y = 0.7;
+    box.add(loop);
+  }
+  scene.add(box);
+}
+gift(-1.45, 0.95, 0.8, 0.62, 0.35, 0xd9668c, 0xfbeee6);
+gift(-0.2, 1.05, 0.8, 0.6, -0.1, 0xf3e3da, 0xd14d78);
+gift(1.3, 1.15, 0.75, 0.66, -0.4, 0xa83258, 0xf0cf98);
+gift(1.95, 0.2, 0.6, 0.5, 0.2, 0xf3d3dc, 0xc23a66);
+gift(0.98, 2.1, 0.48, 0.38, 0.5, 0xe0b873, 0xfff4ea);
+
+// 선물에 기대어 세운 액자. 원점은 액자 아랫변이라 기울여도 바닥에 닿아 있다
+const frame = new THREE.Group();
+frame.position.set(-0.4, 0, 2.15);
+frame.rotation.set(-0.24, 0.3, 0, 'YXZ');
+frame.scale.setScalar(0.9);
+frame.visible = false; // 사진을 풀었을 때만 보인다
+scene.add(frame);
+const W = 1.92, H = 1.27, B = 0.13;
+const bar = (w, h, x, y) => {
+  const m = solid(new THREE.BoxGeometry(w, h, 0.16), 0x9a6430, 0.5);
+  m.position.set(x, y, 0);
+  frame.add(m);
+};
+bar(W, B, 0, B / 2);
+bar(W, B, 0, H - B / 2);
+bar(B, H - 2 * B, -(W - B) / 2, H / 2);
+bar(B, H - 2 * B, (W - B) / 2, H / 2);
+const back = solid(new THREE.BoxGeometry(W - B, H - B, 0.04), 0x8c877c);
+back.position.set(0, H / 2, -0.03);
+const photo = new THREE.Mesh(new THREE.PlaneGeometry(1.64, 1), new THREE.MeshBasicMaterial());
+photo.position.set(0, H / 2, 0);
+frame.add(back, photo);
+
+// 사진은 암호화되어 있고, 열쇠는 링크의 # 뒤에만 있다(# 뒤는 서버로 전송되지 않는다)
+async function loadPhoto() {
+  const hex = /[#&]k=([0-9a-f]{32})/.exec(location.hash)?.[1];
+  if (!hex) return;
+  const raw = Uint8Array.from(hex.match(/../g), h => parseInt(h, 16));
+  const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  const data = await (await fetch('./photo.bin')).arrayBuffer();
+  const jpg = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: data.slice(0, 12) }, key, data.slice(12));
+  const tex = await new THREE.TextureLoader().loadAsync(URL.createObjectURL(new Blob([jpg], { type: 'image/jpeg' })));
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  photo.material.map = tex;
+  photo.material.needsUpdate = true;
+  frame.visible = true;
+}
+loadPhoto().catch(e => console.warn('photo', e));
+
+// 눈과 밤하늘
+const dot = document.createElement('canvas');
+dot.width = dot.height = 32;
+const g = dot.getContext('2d'), grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+grad.addColorStop(0, '#fff'); grad.addColorStop(1, '#fff0');
+g.fillStyle = grad; g.fillRect(0, 0, 32, 32);
+const map = new THREE.CanvasTexture(dot);
+function points(n, place, size, opacity) {
+  const p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) p.set(place(), i * 3);
+  const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const obj = new THREE.Points(geo, new THREE.PointsMaterial({ map, size, opacity, fog: false, transparent: true, depthWrite: false }));
+  obj.frustumCulled = false;
+  scene.add(obj);
+  return obj;
+}
+points(350, () => [rand(-40, 40), rand(2, 32), -30], 0.28, 0.8);
+const snow = points(700, () => [rand(-8, 8), rand(0, 10), rand(-6, 7)], 0.12, 0.85);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.5, 0.75));
+composer.addPass(new OutputPass());
+
+function resize() {
+  camera.aspect = innerWidth / innerHeight;
+  // 세로 화면에서는 위쪽을 문구 자리로 비우고, 가로 화면에서는 트리를 오른쪽에 둔다
+  const wide = camera.aspect > 1;
+  const x = wide ? -camera.aspect * 1.6 : 0;
+  camera.position.set(x, wide ? 4.4 : 6.4, wide ? 9.5 : Math.max(12.8, 5.9 / camera.aspect));
+  camera.lookAt(x, wide ? 2.4 : 3.8, 0); // 살짝 내려다봐야 바닥의 선물이 입체로 보인다
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+}
+addEventListener('resize', resize);
+resize();
+
+const clock = new THREE.Clock(), c = new THREE.Color(), off = new THREE.Color(0x2c3a4a);
+let lit = /[#&]open/.test(location.hash) ? 1 : 0; // #open: 켜진 상태로 바로 시작
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  if (document.body.classList.contains('lit')) lit = Math.min(1, lit + dt / 2);
+  spots.forEach((s, i) => {
+    const on = THREE.MathUtils.clamp(lit * 6 - s.y, 0, 1);
+    bulbs.setColorAt(i, c.copy(s.color).multiplyScalar(1.3 + 0.5 * Math.sin(t * 2 + s.phase)).lerp(off, 1 - on));
+  });
+  bulbs.instanceColor.needsUpdate = true;
+  tree.rotation.y += dt * 0.15;
+  star.rotation.y = Math.sin(t * 0.8) * 0.5;
+  star.scale.setScalar(lit ? 1.15 : 1 + 0.12 * Math.sin(t * 3));
+  star.material.emissiveIntensity = 0.3 + lit * 2;
+  glow.intensity = lit * 22;
+  photo.material.color.setScalar(0.3 + lit * 0.5); // 1에 가까우면 하늘이 번져 보인다
+  const p = snow.geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i) - dt * (0.5 + (i % 5) * 0.12);
+    p.setY(i, y < 0 ? 10 : y);
+    p.setX(i, p.getX(i) + Math.sin(t + i) * dt * 0.12);
+  }
+  p.needsUpdate = true;
+  composer.render();
+});
+</script>
+</body>
+</html>
